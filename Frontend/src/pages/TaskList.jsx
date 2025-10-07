@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import api from "../api/axios";
 import TaskForm from "../components/TaskForm";
+import ConfirmModal from "../components/ConfirmModal";
 import { Link } from "react-router-dom";
 import { toast } from "react-toastify";
 
@@ -23,6 +24,11 @@ const TaskList = () => {
   const [totalPages, setTotalPages] = useState(1);
   const [currentPage, setCurrentPage] = useState(1);
   const [loading, setLoading] = useState(false);
+  const [deleteModal, setDeleteModal] = useState({
+    open: false,
+    id: null,
+    loading: false,
+  });
 
   const fetchTasks = async (page = 1) => {
     try {
@@ -59,19 +65,23 @@ const TaskList = () => {
     }
   };
 
-  const handleDelete = async (taskId) => {
+  const handleDelete = async () => {
+    setDeleteModal((prev) => ({ ...prev, loading: true }));
     try {
-      await api.delete(`/tasks/${taskId}`);
+      await api.delete(`/tasks/${deleteModal.id}`);
       toast.success("Task deleted");
+      setDeleteModal({ open: false, id: null, loading: false });
       fetchTasks(currentPage);
     } catch (err) {
       console.error(err);
       toast.error("Failed to delete task");
+      setDeleteModal((prev) => ({ ...prev, loading: false }));
     }
   };
 
   return (
     <div className="grid md:grid-cols-1 lg:grid-cols-3 gap-6 font-['Roboto']">
+      {/* Left Side: Task Form */}
       <div className="lg:col-span-1 w-full">
         <h2 className="text-2xl font-bold mb-4 text-indigo-700">
           Create New Task
@@ -79,6 +89,7 @@ const TaskList = () => {
         <TaskForm onSaved={handleTaskSaved} />
       </div>
 
+      {/* Right Side: Task List */}
       <div className="lg:col-span-2 w-full">
         <h2 className="text-2xl font-bold text-indigo-700 mb-4">My Tasks</h2>
 
@@ -92,6 +103,7 @@ const TaskList = () => {
           </div>
         ) : (
           <>
+            {/* Task Cards */}
             <div className="grid sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-6 mt-4">
               {tasks.map((task) => (
                 <div
@@ -144,7 +156,13 @@ const TaskList = () => {
                         Edit
                       </Link>
                       <button
-                        onClick={() => handleDelete(task._id)}
+                        onClick={() =>
+                          setDeleteModal({
+                            open: true,
+                            id: task._id,
+                            loading: false,
+                          })
+                        }
                         className="flex items-center justify-center bg-white border border-red-600 text-red-600 px-3 py-1 rounded-md hover:bg-red-50 text-xs h-8">
                         Delete
                       </button>
@@ -154,6 +172,7 @@ const TaskList = () => {
               ))}
             </div>
 
+            {/* Pagination */}
             <div className="flex justify-center gap-4 mt-6">
               <button
                 disabled={currentPage <= 1}
@@ -172,6 +191,18 @@ const TaskList = () => {
           </>
         )}
       </div>
+
+      {/* Confirm Delete Modal */}
+      <ConfirmModal
+        open={deleteModal.open}
+        title="Delete Task"
+        message="Are you sure you want to delete this task? This action cannot be undone."
+        loading={deleteModal.loading}
+        onConfirm={handleDelete}
+        onCancel={() =>
+          setDeleteModal({ open: false, id: null, loading: false })
+        }
+      />
     </div>
   );
 };
